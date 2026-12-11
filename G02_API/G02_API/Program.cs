@@ -3,6 +3,10 @@ using G02_API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Dapper;
+using Microsoft.Data.SqlClient;
+using System.Data;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,6 +48,47 @@ builder.Services
                 Encoding.UTF8.GetBytes(jwtKey)),
 
             ClockSkew = TimeSpan.Zero
+        };
+
+        // Verificar que el usuario continúe activo
+        // después de validar correctamente el JWT.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var identificador = context.Principal?
+                    .FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                if (!int.TryParse(identificador, out int idUsuario)
+                    || idUsuario <= 0)
+                {
+                    context.Fail("Usuario no válido.");
+                    return;
+                }
+
+                var configuration = context.HttpContext
+                    .RequestServices
+                    .GetRequiredService<IConfiguration>();
+
+                var connectionString = configuration
+                    .GetValue<string>("Variables:ConnectionString");
+
+                using var conexion = new SqlConnection(connectionString);
+
+                var parametros = new DynamicParameters();
+                parametros.Add("@IdUsuario", idUsuario);
+
+                bool activo = await conexion.QuerySingleAsync<bool>(
+                    "dbo.sp_VerificarUsuarioActivo",
+                    parametros,
+                    commandType: CommandType.StoredProcedure
+                );
+
+                if (!activo)
+                {
+                    context.Fail("La cuenta se encuentra inactiva.");
+                }
+            }
         };
     });
 
