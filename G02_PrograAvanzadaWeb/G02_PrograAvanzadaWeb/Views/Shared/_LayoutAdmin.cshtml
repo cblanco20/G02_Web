@@ -135,11 +135,11 @@
                         <span class="menu-header-text">Gestión de recetas</span>
                     </li>
 
-                    <li class="menu-item">
+                    <li class="menu-item @(controladorActual == "RecetasAdmin" ? "active" : "")">
 
-                        <a href="#"
-                           class="menu-link"
-                           title="Próximamente">
+                        <a asp-controller="RecetasAdmin"
+                           asp-action="Index"
+                           class="menu-link">
 
                             <i class="menu-icon tf-icons bx bx-book-open"></i>
 

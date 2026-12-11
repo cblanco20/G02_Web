@@ -193,6 +193,77 @@ namespace G02_API.Controllers
             }
         }
 
+        [Authorize(Roles = "2")]
+        [HttpGet("ConsultarAdmin")]
+        public IActionResult ConsultarAdmin(
+    [FromQuery] int? idCategoria,
+    [FromQuery] string? busqueda)
+        {
+            int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+            if (idUsuario == null)
+            {
+                return Unauthorized();
+            }
+
+            using var conexion = CrearConexion();
+
+            var parametros = new DynamicParameters();
+
+            parametros.Add("@IdUsuario", idUsuario.Value, DbType.Int32);
+            parametros.Add("@IdCategoria", idCategoria, DbType.Int32);
+            parametros.Add(
+                "@Busqueda",
+                string.IsNullOrWhiteSpace(busqueda) ? null : busqueda.Trim(),
+                DbType.String);
+
+            var recetas = conexion.Query<RecetaResumen>(
+                "dbo.sp_ConsultarRecetasAdmin",
+                parametros,
+                commandType: CommandType.StoredProcedure
+            ).ToList();
+
+            return Ok(recetas);
+        }
+
+        [Authorize(Roles = "2")]
+        [HttpPut("CambiarEstado")]
+        public IActionResult CambiarEstado(
+    [FromBody] CambiarEstadoReceta modelo)
+        {
+            int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+            if (idUsuario == null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                using var conexion = CrearConexion();
+
+                var parametros = new DynamicParameters();
+
+                parametros.Add("@IdReceta", modelo.IdReceta, DbType.Int32);
+                parametros.Add("@IdUsuario", idUsuario.Value, DbType.Int32);
+                parametros.Add("@Activo", modelo.Activo!.Value, DbType.Boolean);
+
+                conexion.Execute(
+                    "dbo.sp_CambiarEstadoReceta",
+                    parametros,
+                    commandType: CommandType.StoredProcedure);
+
+                return Ok(new
+                {
+                    mensaje = "Estado actualizado correctamente."
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 50028)
+            {
+                return NotFound(new { mensaje = ex.Message });
+            }
+        }
+
         private static DynamicParameters CrearParametros(
             RecetaRequest modelo,
             int idUsuario,

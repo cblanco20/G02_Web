@@ -59,6 +59,7 @@ namespace G02_PrograAvanzadaWeb.Models
         public DateTime FechaCreacion { get; set; }
 
         public int TotalIngredientes { get; set; }
+        public bool Activo { get; set; } = true;
     }
 
     public class RecetaIngredienteItem

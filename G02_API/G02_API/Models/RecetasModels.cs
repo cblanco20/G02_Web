@@ -28,6 +28,7 @@ namespace G02_API.Models
         public DateTime FechaCreacion { get; set; }
 
         public int TotalIngredientes { get; set; }
+        public bool Activo { get; set; } = true;
     }
 
     public class RecetaIngredienteDetalle
@@ -99,5 +100,13 @@ namespace G02_API.Models
         [Required]
         [MinLength(1, ErrorMessage = "La receta debe tener al menos un ingrediente.")]
         public List<RecetaIngredienteRequest> Ingredientes { get; set; } = new();
+    }
+    public class CambiarEstadoReceta
+    {
+        [Range(1, int.MaxValue)]
+        public int IdReceta { get; set; }
+
+        [Required]
+        public bool? Activo { get; set; }
     }
 }
