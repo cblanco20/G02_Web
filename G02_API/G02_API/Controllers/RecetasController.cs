@@ -264,6 +264,63 @@ namespace G02_API.Controllers
             }
         }
 
+
+        [Authorize(Roles = "1")]
+        [HttpGet("Catalogo")]
+        public async Task<IActionResult> Catalogo(
+    [FromQuery] int? idCategoria,
+    [FromQuery] string? busqueda)
+        {
+            using var conexion = CrearConexion();
+
+            var parametros = new DynamicParameters();
+
+            parametros.Add("IdCategoria", idCategoria);
+
+            parametros.Add(
+                "Busqueda",
+                string.IsNullOrWhiteSpace(busqueda)
+                    ? null
+                    : busqueda.Trim());
+
+            var recetas = await conexion.QueryAsync<RecetaResumen>(
+                "sp_ConsultarCatalogoRecetas",
+                parametros,
+                commandType: CommandType.StoredProcedure);
+
+            return Ok(recetas);
+        }
+
+
+        [Authorize(Roles = "1")]
+        [HttpGet("Catalogo/{idReceta:int}")]
+        public async Task<IActionResult> DetalleCatalogo(int idReceta)
+        {
+            using var conexion = CrearConexion();
+
+            using var resultado = await conexion.QueryMultipleAsync(
+                "sp_ConsultarDetalleCatalogo",
+                new { IdReceta = idReceta },
+                commandType: CommandType.StoredProcedure);
+
+            var receta = await resultado
+                .ReadFirstOrDefaultAsync<RecetaDetalle>();
+
+            if (receta == null)
+            {
+                return NotFound(new
+                {
+                    mensaje = "La receta no está disponible."
+                });
+            }
+
+            receta.Ingredientes = (await resultado
+                .ReadAsync<RecetaIngredienteDetalle>())
+                .ToList();
+
+            return Ok(receta);
+        }
+
         private static DynamicParameters CrearParametros(
             RecetaRequest modelo,
             int idUsuario,

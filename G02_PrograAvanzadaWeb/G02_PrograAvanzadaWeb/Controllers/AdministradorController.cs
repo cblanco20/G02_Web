@@ -19,41 +19,139 @@ namespace G02_PrograAvanzadaWeb.Controllers
         public async Task<IActionResult> Index()
         {
             var acceso = ValidarAcceso();
+
             if (acceso != null)
             {
                 return acceso;
             }
 
+            ViewBag.TotalUsuarios = "—";
+            ViewBag.TotalRecetas = "—";
+            ViewBag.RecetasActivas = "—";
+            ViewBag.RecetasInactivas = "—";
+            ViewBag.TotalCategorias = "—";
+            ViewBag.TotalIngredientes = "—";
+
+            var recetas = new List<RecetaResumen>();
+
             try
             {
-                using var solicitud = CrearSolicitud(HttpMethod.Get, "api/Usuarios/Consultar");
-                using var respuesta = await _httpClientFactory
-                    .CreateClient("MealPrepAPI")
-                    .SendAsync(solicitud);
+                var cliente = _httpClientFactory.CreateClient("MealPrepAPI");
 
-                if (EsSesionVencida(respuesta))
+                // CONSULTAR USUARIOS
+                using var solicitudUsuarios = CrearSolicitud(
+                    HttpMethod.Get,
+                    "api/Usuarios/Consultar");
+
+                using var respuestaUsuarios = await cliente
+                    .SendAsync(solicitudUsuarios);
+
+                if (EsSesionVencida(respuestaUsuarios))
                 {
                     return CerrarPorVencimiento();
                 }
 
-                if (!respuesta.IsSuccessStatusCode)
+                if (respuestaUsuarios.IsSuccessStatusCode)
                 {
-                    TempData["Error"] = "No se pudo consultar la cantidad de usuarios.";
-                    return View();
+                    var usuarios = await respuestaUsuarios.Content
+                        .ReadFromJsonAsync<List<UsuarioConsulta>>();
+
+                    ViewBag.TotalUsuarios = usuarios?.Count ?? 0;
+                }
+                else
+                {
+                    TempData["Error"] = "No se pudieron consultar los usuarios.";
                 }
 
-                var usuarios = await respuesta.Content
-                    .ReadFromJsonAsync<List<UsuarioConsulta>>();
+                // CONSULTAR RECETAS DEL ADMINISTRADOR
+                using var solicitudRecetas = CrearSolicitud(
+                    HttpMethod.Get,
+                    "api/Recetas/ConsultarAdmin");
 
-                ViewBag.TotalUsuarios = usuarios?.Count ?? 0;
+                using var respuestaRecetas = await cliente
+                    .SendAsync(solicitudRecetas);
 
-                return View();
+                if (EsSesionVencida(respuestaRecetas))
+                {
+                    return CerrarPorVencimiento();
+                }
+
+                if (respuestaRecetas.IsSuccessStatusCode)
+                {
+                    recetas = await respuestaRecetas.Content
+                        .ReadFromJsonAsync<List<RecetaResumen>>()
+                        ?? new List<RecetaResumen>();
+
+                    ViewBag.TotalRecetas = recetas.Count;
+                    ViewBag.RecetasActivas = recetas.Count(r => r.Activo);
+                    ViewBag.RecetasInactivas = recetas.Count(r => !r.Activo);
+                }
+                else
+                {
+                    TempData["Error"] = "No se pudieron consultar las recetas.";
+                }
+
+                // CONSULTAR CATEGORÍAS
+                using var solicitudCategorias = CrearSolicitud(
+                    HttpMethod.Get,
+                    "api/Recetas/Categorias");
+
+                using var respuestaCategorias = await cliente
+                    .SendAsync(solicitudCategorias);
+
+                if (EsSesionVencida(respuestaCategorias))
+                {
+                    return CerrarPorVencimiento();
+                }
+
+                if (respuestaCategorias.IsSuccessStatusCode)
+                {
+                    var categorias = await respuestaCategorias.Content
+                        .ReadFromJsonAsync<List<CategoriaItem>>();
+
+                    ViewBag.TotalCategorias = categorias?.Count ?? 0;
+                }
+                else
+                {
+                    TempData["Error"] = "No se pudieron consultar las categorías.";
+                }
+
+                // CONSULTAR INGREDIENTES
+                using var solicitudIngredientes = CrearSolicitud(
+                    HttpMethod.Get,
+                    "api/Ingredientes/Consultar");
+
+                using var respuestaIngredientes = await cliente
+                    .SendAsync(solicitudIngredientes);
+
+                if (EsSesionVencida(respuestaIngredientes))
+                {
+                    return CerrarPorVencimiento();
+                }
+
+                if (respuestaIngredientes.IsSuccessStatusCode)
+                {
+                    var ingredientes = await respuestaIngredientes.Content
+                        .ReadFromJsonAsync<List<IngredienteItem>>();
+
+                    ViewBag.TotalIngredientes =
+                        ingredientes?.Count(i => i.Activo) ?? 0;
+                }
+                else
+                {
+                    TempData["Error"] = "No se pudieron consultar los ingredientes.";
+                }
             }
             catch (HttpRequestException)
             {
-                TempData["Error"] = "Ocurrió un error al consultar los usuarios.";
-                return View();
+                TempData["Error"] = "Ocurrió un error al conectar con la API.";
             }
+
+            return View(recetas
+                .OrderByDescending(r => r.FechaCreacion)
+                .ThenByDescending(r => r.IdReceta)
+                .Take(3)
+                .ToList());
         }
 
         [HttpGet]

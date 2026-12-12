@@ -1,4 +1,5 @@
-﻿@{
+﻿@model List<RecetaResumen>
+@{
     ViewData["Title"] = "Panel de Administración";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
 
@@ -6,6 +7,13 @@
 }
 
 <div class="mealprep-dashboard">
+    @if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="bx bx-error-circle me-2"></i>
+        @TempData["Error"]
+    </div>
+}
 
     <!-- ====================================== -->
     <!-- BIENVENIDA DEL ADMINISTRADOR -->
@@ -74,8 +82,9 @@
             </p>
         </div>
 
-        <span class="mp-etiqueta-demo">
-            Usuarios reales · Otros datos de demostración
+        <span class="badge bg-label-success">
+            <i class="bx bx-data me-1"></i>
+            Información del sistema
         </span>
 
     </div>
@@ -123,15 +132,21 @@
                     </div>
 
                     <h3 class="mp-resumen-numero">
-                        18
+                        @ViewBag.TotalRecetas
                     </h3>
 
                     <p class="mp-resumen-titulo mb-2">
-                        Recetas disponibles
+                        Recetas del catálogo
                     </p>
 
                     <p class="mp-resumen-descripcion">
-                        Recetas del catálogo de MealPrep.
+                        <span class="text-success">
+                            @ViewBag.RecetasActivas activas
+                        </span>
+                        ·
+                        <span class="text-danger">
+                            @ViewBag.RecetasInactivas inactivas
+                        </span>
                     </p>
 
                 </div>
@@ -151,8 +166,8 @@
                         <i class="bx bx-category"></i>
                     </div>
 
-                    <h3 class="mp-resumen-numero">
-                        6
+                    <<h3 class="mp-resumen-numero">
+                        @ViewBag.TotalCategorias
                     </h3>
 
                     <p class="mp-resumen-titulo mb-2">
@@ -181,7 +196,7 @@
                     </div>
 
                     <h3 class="mp-resumen-numero">
-                        35
+                        @ViewBag.TotalIngredientes
                     </h3>
 
                     <p class="mp-resumen-titulo mb-2">
@@ -189,7 +204,7 @@
                     </p>
 
                     <p class="mp-resumen-descripcion">
-                        Ingredientes registrados en el catálogo.
+                        Ingredientes activos del catálogo.
                     </p>
 
                 </div>
@@ -214,104 +229,104 @@
                 <div class="mp-panel-header">
 
                     <div>
-
                         <h5 class="mp-titulo-panel">
                             <i class="bx bx-book-open me-2"></i>
                             Recetas del catálogo
                         </h5>
 
                         <small class="text-muted">
-                            Ejemplos de recetas disponibles en MealPrep.
+                            Últimas recetas registradas en MealPrep.
                         </small>
-
                     </div>
 
-                    <span class="mp-etiqueta-demo">
-                        Vista previa
+                    <span class="badge bg-label-primary">
+                        Recientes
                     </span>
 
                 </div>
 
                 <div class="card-body">
 
-                    <!-- RECETA 1 -->
-                    <div class="mp-comida-fila">
+                    @if (Model == null || Model.Count == 0)
+                    {
+                        <div class="text-center py-4">
 
-                        <img src="~/img/comida-saludable.jpg"
-                             alt="Pollo con vegetales"
-                             class="mp-comida-miniatura" />
+                            <i class="bx bx-book-open fs-1 text-muted"></i>
 
-                        <div class="flex-grow-1">
+                            <h6 class="mt-3">
+                                No hay recetas para mostrar
+                            </h6>
 
-                            <div class="mp-tipo-comida">
-                                ALMUERZO
-                            </div>
+                            <p class="text-muted small">
+                                Consulta o registra recetas del catálogo.
+                            </p>
 
-                            <div class="fw-semibold">
-                                Pollo con vegetales
-                            </div>
+                            <a asp-controller="RecetasAdmin"
+                               asp-action="Crear"
+                               class="btn btn-success btn-sm">
 
-                            <small class="text-muted">
-                                Una opción saludable y completa.
-                            </small>
+                                <i class="bx bx-plus me-1"></i>
+                                Nueva receta
 
-                        </div>
-
-                        <i class="bx bx-check-circle mp-comida-icono"></i>
-
-                    </div>
-
-                    <!-- RECETA 2 -->
-                    <div class="mp-comida-fila">
-
-                        <img src="~/img/Bowl.png"
-                             alt="Bowl saludable"
-                             class="mp-comida-miniatura" />
-
-                        <div class="flex-grow-1">
-
-                            <div class="mp-tipo-comida">
-                                COMIDA SALUDABLE
-                            </div>
-
-                            <div class="fw-semibold">
-                                Bowl de vegetales
-                            </div>
-
-                            <small class="text-muted">
-                                Una combinación de ingredientes frescos.
-                            </small>
+                            </a>
 
                         </div>
+                    }
+                    else
+                    {
+                        @foreach (var receta in Model)
+                        {
+                            <div class="mp-comida-fila">
 
-                        <i class="bx bx-check-circle mp-comida-icono"></i>
+                                <div class="mp-resumen-icono me-3">
+                                    <i class="bx bx-book-open"></i>
+                                </div>
 
-                    </div>
+                                <div class="flex-grow-1">
 
-                    <!-- RECETA 3 -->
-                    <div class="mp-comida-fila">
+                                    <div class="mp-tipo-comida">
+                                        @receta.NombreCategoria
+                                    </div>
 
-                        <img src="~/img/comida.jpg"
-                             alt="Ensalada saludable"
-                             class="mp-comida-miniatura" />
+                                    <div class="fw-semibold">
+                                        @receta.NombreReceta
+                                    </div>
 
-                        <div class="flex-grow-1">
+                                    <small class="text-muted">
+                                        @receta.TiempoPreparacion min
+                                        ·
+                                        @receta.Porciones porciones
+                                    </small>
 
-                            <div class="mp-tipo-comida">
-                                CENA
+                                </div>
+
+                                @if (receta.Activo)
+                                {
+                                    <span class="badge bg-label-success">
+                                        Activa
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-label-danger">
+                                        Inactiva
+                                    </span>
+                                }
+
                             </div>
+                        }
+                    }
 
-                            <div class="fw-semibold">
-                                Ensalada de vegetales
-                            </div>
+                    <div class="text-end mt-4">
 
-                            <small class="text-muted">
-                                Una alternativa fresca y ligera.
-                            </small>
+                        <a asp-controller="RecetasAdmin"
+                           asp-action="Index"
+                           class="btn btn-outline-success btn-sm">
 
-                        </div>
+                            <i class="bx bx-book-open me-1"></i>
+                            Ver catálogo completo
 
-                        <i class="bx bx-check-circle mp-comida-icono"></i>
+                        </a>
 
                     </div>
 
