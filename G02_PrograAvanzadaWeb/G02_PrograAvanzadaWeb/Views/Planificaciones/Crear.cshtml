@@ -1,0 +1,137 @@
+﻿@model G02_PrograAvanzadaWeb.Models.RegistrarPlanificacionRequest
+
+@{
+    Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    ViewData["Title"] = "Planificar comida";
+
+    var recetasGenerales = ViewBag.RecetasGenerales as
+        List<G02_PrograAvanzadaWeb.Models.RecetaResumen>
+        ?? new List<G02_PrograAvanzadaWeb.Models.RecetaResumen>();
+
+    var recetasPersonales = ViewBag.RecetasPersonales as
+        List<G02_PrograAvanzadaWeb.Models.RecetaResumen>
+        ?? new List<G02_PrograAvanzadaWeb.Models.RecetaResumen>();
+}
+
+<div class="container mt-4">
+
+    <h2>Planificar comida</h2>
+
+    <p class="text-muted">
+        Organiza tu alimentación seleccionando una receta,
+        una fecha y un tipo de comida.
+    </p>
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Exito"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form asp-controller="Planificaciones"
+                  asp-action="Crear"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="IdReceta"
+                           class="form-label">Receta</label>
+
+                    <select asp-for="IdReceta"
+                            class="form-select" required>
+
+                        <option value="">Seleccione una receta</option>
+
+                        @if (recetasGenerales.Any())
+                        {
+                            <optgroup label="Recetas generales">
+                                @foreach (var receta in recetasGenerales)
+                                {
+                                    <option value="@receta.IdReceta">
+                                        @receta.NombreReceta
+                                    </option>
+                                }
+                            </optgroup>
+                        }
+
+                        @if (recetasPersonales.Any())
+                        {
+                            <optgroup label="Mis recetas">
+                                @foreach (var receta in recetasPersonales)
+                                {
+                                    <option value="@receta.IdReceta">
+                                        @receta.NombreReceta
+                                    </option>
+                                }
+                            </optgroup>
+                        }
+
+                    </select>
+
+                    <span asp-validation-for="IdReceta"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Fecha"
+                           class="form-label">Fecha</label>
+
+                    <input asp-for="Fecha"
+                           type="date"
+                           class="form-control" required />
+
+                    <span asp-validation-for="Fecha"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TipoComida"
+                           class="form-label">Tipo de comida</label>
+
+                    <select asp-for="TipoComida"
+                            class="form-select" required>
+
+                        <option value="">Seleccione un tipo de comida</option>
+                        <option value="Desayuno">Desayuno</option>
+                        <option value="Almuerzo">Almuerzo</option>
+                        <option value="Cena">Cena</option>
+                        <option value="Snack">Snack</option>
+
+                    </select>
+
+                    <span asp-validation-for="TipoComida"
+                          class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    Guardar planificación
+                </button>
+
+                <a asp-controller="Catalogo"
+                   asp-action="Index"
+                   class="btn btn-secondary">
+                    Cancelar
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>

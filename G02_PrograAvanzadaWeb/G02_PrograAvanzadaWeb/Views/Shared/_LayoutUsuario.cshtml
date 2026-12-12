@@ -120,8 +120,10 @@
                         <span class="menu-header-text">Mi organización</span>
                     </li>
 
-                    <li class="menu-item">
-                        <a href="#" class="menu-link">
+                    <li class="menu-item @(controladorActual == "Planificaciones" ? "active" : "")">
+                        <a asp-controller="Planificaciones"
+                           asp-action="Semanal"
+                           class="menu-link">
                             <i class="menu-icon tf-icons bx bx-calendar"></i>
                             <div>Planificación semanal</div>
                         </a>

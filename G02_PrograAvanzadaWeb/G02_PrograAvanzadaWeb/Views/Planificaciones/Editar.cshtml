@@ -1,0 +1,163 @@
+﻿@model G02_PrograAvanzadaWeb.Models.ModificarPlanificacionRequest
+
+@{
+    ViewData["Title"] = "Editar planificación";
+    Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    var recetasGenerales =
+        ViewBag.RecetasGenerales as List<G02_PrograAvanzadaWeb.Models.RecetaResumen>
+        ?? new List<G02_PrograAvanzadaWeb.Models.RecetaResumen>();
+
+    var recetasPersonales =
+        ViewBag.RecetasPersonales as List<G02_PrograAvanzadaWeb.Models.RecetaResumen>
+        ?? new List<G02_PrograAvanzadaWeb.Models.RecetaResumen>();
+}
+
+<div class="container py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Editar planificación</h2>
+
+        <p class="text-muted mb-0">
+            Modifica los datos de tu comida planificada.
+        </p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <form asp-controller="Planificaciones"
+                  asp-action="Editar"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input asp-for="IdPlanificacion" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- Seleccionar receta -->
+                <div class="mb-3">
+
+                    <label asp-for="IdReceta" class="form-label fw-semibold">
+                        Receta
+                    </label>
+
+                    <select asp-for="IdReceta"
+                            class="form-select"
+                            required>
+
+                        <option value="">Seleccione una receta</option>
+
+                        @if (recetasGenerales.Any())
+                        {
+                            <optgroup label="Recetas generales">
+
+                                @foreach (var receta in recetasGenerales)
+                                {
+                                    <option value="@receta.IdReceta">
+                                        @receta.NombreReceta
+                                    </option>
+                                }
+
+                            </optgroup>
+                        }
+
+                        @if (recetasPersonales.Any())
+                        {
+                            <optgroup label="Mis recetas">
+
+                                @foreach (var receta in recetasPersonales)
+                                {
+                                    <option value="@receta.IdReceta">
+                                        @receta.NombreReceta
+                                    </option>
+                                }
+
+                            </optgroup>
+                        }
+
+                    </select>
+
+                    <span asp-validation-for="IdReceta"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Seleccionar fecha -->
+                <div class="mb-3">
+
+                    <label asp-for="Fecha" class="form-label fw-semibold">
+                        Fecha
+                    </label>
+
+                    <input asp-for="Fecha"
+                           asp-format="{0:yyyy-MM-dd}"
+                           type="date"
+                           class="form-control"
+                           required />
+
+                    <span asp-validation-for="Fecha"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Seleccionar tipo de comida -->
+                <div class="mb-4">
+
+                    <label asp-for="TipoComida"
+                           class="form-label fw-semibold">
+                        Tipo de comida
+                    </label>
+
+                    <select asp-for="TipoComida"
+                            class="form-select"
+                            required>
+
+                        <option value="">Seleccione un tipo de comida</option>
+                        <option value="Desayuno">Desayuno</option>
+                        <option value="Almuerzo">Almuerzo</option>
+                        <option value="Cena">Cena</option>
+                        <option value="Snack">Snack</option>
+
+                    </select>
+
+                    <span asp-validation-for="TipoComida"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Botones -->
+                <div class="d-flex justify-content-end gap-2">
+
+                    <a asp-controller="Planificaciones"
+                       asp-action="Semanal"
+                       asp-route-fecha="@Model.Fecha?.ToString("yyyy-MM-dd")"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn btn-success">
+                        Guardar cambios
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>

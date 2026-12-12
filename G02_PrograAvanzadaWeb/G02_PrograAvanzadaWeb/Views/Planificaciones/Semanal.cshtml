@@ -1,0 +1,221 @@
+﻿@model G02_PrograAvanzadaWeb.Models.PlanificacionSemanalViewModel
+
+@{
+    ViewData["Title"] = "Planificación semanal";
+    Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    var cultura = new System.Globalization.CultureInfo("es-CR");
+
+    var tiposComida = new[]
+    {
+        "Desayuno",
+        "Almuerzo",
+        "Cena",
+        "Snack"
+    };
+}
+
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">Planificación semanal</h2>
+
+            <p class="text-muted mb-0">
+                Consulta y organiza tus comidas de la semana.
+            </p>
+        </div>
+
+        <a asp-controller="Planificaciones"
+           asp-action="Crear"
+           class="btn btn-success">
+            + Planificar comida
+        </a>
+
+    </div>
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Exito"]
+        </div>
+    }
+
+    @if (TempData["ErrorOperacion"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorOperacion"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+                    <a asp-action="Semanal"
+                       asp-route-fecha="@Model.FechaInicio.AddDays(-7).ToString("yyyy-MM-dd")"
+                       class="btn btn-outline-secondary">
+                        &laquo; Semana anterior
+                    </a>
+
+                    <div class="text-center">
+
+                        <h5 class="fw-bold mb-1">
+                            @Model.FechaInicio.ToString("dd/MM/yyyy")
+                            -
+                            @Model.FechaFin.ToString("dd/MM/yyyy")
+                        </h5>
+
+                        <a asp-action="Semanal"
+                           class="text-success text-decoration-none">
+                            Volver a la semana actual
+                        </a>
+
+                    </div>
+
+                    <a asp-action="Semanal"
+                       asp-route-fecha="@Model.FechaInicio.AddDays(7).ToString("yyyy-MM-dd")"
+                       class="btn btn-outline-secondary">
+                        Semana siguiente &raquo;
+                    </a>
+
+                </div>
+
+                @if (!Model.Planificaciones.Any())
+                {
+                    <div class="alert alert-info">
+                        No tienes comidas planificadas para esta semana.
+                    </div>
+                }
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered align-middle text-center">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Día</th>
+                                <th>Desayuno</th>
+                                <th>Almuerzo</th>
+                                <th>Cena</th>
+                                <th>Snack</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @for (int i = 0; i < 7; i++)
+                            {
+                                var dia = Model.FechaInicio.AddDays(i);
+
+                                <tr>
+
+                                    <td class="fw-bold text-capitalize">
+
+                                        @dia.ToString("dddd", cultura)
+
+                                        <br />
+
+                                        <small class="text-muted">
+                                            @dia.ToString("dd/MM/yyyy")
+                                        </small>
+
+                                    </td>
+
+                                    @foreach (var tipo in tiposComida)
+                                    {
+                                        var comidas = Model.Planificaciones
+                                            .Where(p =>
+                                                p.Fecha.Date == dia.Date &&
+                                                p.TipoComida == tipo)
+                                            .ToList();
+
+                                        <td style="min-width: 150px;">
+
+                                            @if (comidas.Any())
+                                            {
+                                                @foreach (var comida in comidas)
+                                                {
+                                                    <div class="rounded p-2 mb-1 fw-semibold"
+                                                         style="background-color: #DCFCE7; color: #166534;">
+
+                                                        <div class="mb-2">
+                                                            @comida.NombreReceta
+                                                        </div>
+
+                                                        
+                                                        <div class="d-flex justify-content-center flex-wrap gap-1">
+
+                                                           
+                                                            <a asp-controller="Planificaciones"
+                                                               asp-action="Editar"
+                                                               asp-route-idPlanificacion="@comida.IdPlanificacion"
+                                                               class="btn btn-sm btn-outline-success">
+                                                                Editar
+                                                            </a>
+
+                                                           
+                                                            <form asp-controller="Planificaciones"
+                                                                  asp-action="Eliminar"
+                                                                  method="post"
+                                                                  class="m-0"
+                                                                  onsubmit="return confirm('¿Está seguro de que desea eliminar esta comida de su planificación?');">
+
+                                                                @Html.AntiForgeryToken()
+
+                                                                <input type="hidden"
+                                                                       name="idPlanificacion"
+                                                                       value="@comida.IdPlanificacion" />
+
+                                                                <input type="hidden"
+                                                                       name="fecha"
+                                                                       value="@Model.FechaInicio.ToString("yyyy-MM-dd")" />
+
+                                                                <button type="submit"
+                                                                        class="btn btn-sm btn-outline-danger">
+                                                                    Eliminar
+                                                                </button>
+
+                                                            </form>
+
+                                                        </div>
+
+                                                    </div>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <small class="text-muted">
+                                                    Sin planificar
+                                                </small>
+                                            }
+
+                                        </td>
+                                    }
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>

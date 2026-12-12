@@ -3,11 +3,21 @@
     Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
 
     var nombreUsuario = Context.Session.GetString("Nombre") ?? "Usuario";
+
+    var totalComidasPlanificadas =
+        ViewBag.TotalComidasPlanificadas is int total ? total : 0;
+
+    var planificaciones =
+        ViewBag.Planificaciones as List<G02_PrograAvanzadaWeb.Models.PlanificacionItem>
+        ?? new List<G02_PrograAvanzadaWeb.Models.PlanificacionItem>();
+
+    var errorPlanificacion = ViewBag.ErrorPlanificacion as string;
+
+    var cultura = new System.Globalization.CultureInfo("es-CR");
 }
 
 <div class="mealprep-dashboard">
 
-    <!-- BIENVENIDA -->
     <section class="mp-bienvenida mb-4">
         <div class="row align-items-center g-4">
 
@@ -31,10 +41,12 @@
                     y listas de compras desde un solo lugar.
                 </p>
 
-                <span class="mp-bienvenida-boton">
+                <a asp-controller="Planificaciones"
+                   asp-action="Semanal"
+                   class="mp-bienvenida-boton text-decoration-none">
                     <i class="bx bx-calendar me-2"></i>
                     Mi planificación semanal
-                </span>
+                </a>
             </div>
 
             <div class="col-lg-4 text-center">
@@ -48,7 +60,6 @@
         </div>
     </section>
 
-    <!-- ENCABEZADO DEL RESUMEN -->
     <div class="mp-seccion-encabezado mb-3">
         <div>
             <h4 class="mp-titulo-seccion">Mi resumen</h4>
@@ -62,7 +73,6 @@
         </span>
     </div>
 
-    <!-- TARJETAS DE RESUMEN -->
     <div class="row g-3 mb-4">
 
         <div class="col-sm-6 col-xl-3">
@@ -88,8 +98,16 @@
                         <i class="bx bx-calendar-check"></i>
                     </div>
 
-                    <h3 class="mp-resumen-numero">4</h3>
-                    <h6 class="mp-resumen-titulo">Comidas planificadas</h6>
+                    <h3 class="mp-resumen-numero">
+                        @(errorPlanificacion == null
+                            ? totalComidasPlanificadas.ToString()
+                            : "—")
+                    </h3>
+
+                    <h6 class="mp-resumen-titulo">
+                        Comidas planificadas
+                    </h6>
+
                     <p class="mp-resumen-descripcion">
                         En tu planificación semanal
                     </p>
@@ -131,10 +149,8 @@
 
     </div>
 
-    <!-- PLANIFICACIÓN Y COMPRAS -->
     <div class="row g-4 mb-4">
 
-        <!-- PLANIFICACIÓN -->
         <div class="col-lg-8">
             <div class="card mp-panel-card h-100">
 
@@ -145,7 +161,7 @@
                             Mi planificación
                         </h5>
                         <small class="text-muted">
-                            Un ejemplo de tus próximas comidas
+                            Tus próximas comidas planificadas
                         </small>
                     </div>
 
@@ -156,59 +172,98 @@
 
                 <div class="card-body">
 
-                    <div class="mp-comida-fila">
-                        <img src="~/img/Bowl.png"
-                             alt="Desayuno saludable"
-                             class="mp-comida-miniatura" />
-
-                        <div class="flex-grow-1">
-                            <span class="mp-tipo-comida">DESAYUNO</span>
-                            <h6 class="mb-1">Avena con frutas</h6>
-                            <small class="text-muted">
-                                Una opción para comenzar el día.
-                            </small>
+                    @if (!string.IsNullOrWhiteSpace(errorPlanificacion))
+                    {
+                        <div class="alert alert-danger">
+                            @errorPlanificacion
                         </div>
+                    }
+                    else if (!planificaciones.Any())
+                    {
+                        <div class="text-center py-4">
 
-                        <i class="bx bx-sun mp-comida-icono"></i>
-                    </div>
+                            <i class="bx bx-calendar-event text-success"
+                               style="font-size: 40px;"></i>
 
-                    <div class="mp-comida-fila">
-                        <img src="~/img/comida-saludable.jpg"
-                             alt="Almuerzo saludable"
-                             class="mp-comida-miniatura" />
+                            <h6 class="mt-3">
+                                No tienes próximas comidas planificadas
+                            </h6>
 
-                        <div class="flex-grow-1">
-                            <span class="mp-tipo-comida">ALMUERZO</span>
-                            <h6 class="mb-1">Pollo con vegetales</h6>
-                            <small class="text-muted">
-                                Una comida completa y deliciosa.
-                            </small>
+                            <p class="text-muted">
+                                Organiza tus comidas de la semana.
+                            </p>
+
+                            <a asp-controller="Planificaciones"
+                               asp-action="Crear"
+                               class="btn btn-success btn-sm">
+                                + Planificar comida
+                            </a>
+
                         </div>
+                    }
+                    else
+                    {
+                        @foreach (var comida in planificaciones)
+                        {
+                            var imagen = comida.TipoComida switch
+                            {
+                                "Desayuno" => "~/img/Bowl.png",
+                                "Almuerzo" => "~/img/comida-saludable.jpg",
+                                "Cena" => "~/img/comida.jpg",
+                                "Snack" => "~/img/Bowl.png",
+                                _ => "~/img/comida-saludable.jpg"
+                            };
 
-                        <i class="bx bx-bowl-hot mp-comida-icono"></i>
-                    </div>
+                            var icono = comida.TipoComida switch
+                            {
+                                "Desayuno" => "bx-sun",
+                                "Almuerzo" => "bx-bowl-hot",
+                                "Cena" => "bx-moon",
+                                "Snack" => "bx-cookie",
+                                _ => "bx-calendar"
+                            };
 
-                    <div class="mp-comida-fila">
-                        <img src="~/img/comida.jpg"
-                             alt="Cena saludable"
-                             class="mp-comida-miniatura" />
+                            <div class="mp-comida-fila">
 
-                        <div class="flex-grow-1">
-                            <span class="mp-tipo-comida">CENA</span>
-                            <h6 class="mb-1">Ensalada de atún</h6>
-                            <small class="text-muted">
-                                Una alternativa práctica para la noche.
-                            </small>
-                        </div>
+                                <img src="@Url.Content(imagen)"
+                                     alt="Imagen ilustrativa de comida"
+                                     class="mp-comida-miniatura" />
 
-                        <i class="bx bx-moon mp-comida-icono"></i>
+                                <div class="flex-grow-1">
+
+                                    <span class="mp-tipo-comida">
+                                        @comida.TipoComida.ToUpper()
+                                    </span>
+
+                                    <h6 class="mb-1">
+                                        @comida.NombreReceta
+                                    </h6>
+
+                                    <small class="text-muted text-capitalize">
+                                        @comida.Fecha.ToString("dddd dd/MM/yyyy", cultura)
+                                    </small>
+
+                                </div>
+
+                                <i class="bx @icono mp-comida-icono"></i>
+
+                            </div>
+                        }
+                    }
+
+                    <div class="text-end mt-3">
+                        <a asp-controller="Planificaciones"
+                           asp-action="Semanal"
+                           class="btn btn-outline-success btn-sm">
+                            Ver planificación completa
+                            <i class="bx bx-right-arrow-alt ms-1"></i>
+                        </a>
                     </div>
 
                 </div>
             </div>
         </div>
 
-        <!-- LISTA DE COMPRAS -->
         <div class="col-lg-4">
             <div class="card mp-panel-card h-100">
 
@@ -289,7 +344,6 @@
 
     </div>
 
-    <!-- ACCESOS RÁPIDOS -->
     <div class="mb-3">
         <h4 class="mp-titulo-seccion">Accesos rápidos</h4>
         <p class="text-muted mb-0">
@@ -323,12 +377,22 @@
 
         <div class="col-sm-6 col-xl-3">
             <div class="mp-acceso-card">
+
                 <div class="mp-acceso-icono">
                     <i class="bx bx-calendar"></i>
                 </div>
+
                 <h6>Planificación</h6>
+
                 <p>Organiza tus comidas de la semana.</p>
-                <span class="mp-acceso-pendiente">Próximamente</span>
+
+                <a asp-controller="Planificaciones"
+                   asp-action="Semanal"
+                   class="mp-acceso-pendiente text-decoration-none">
+                    Ir a planificación
+                    <i class="bx bx-right-arrow-alt"></i>
+                </a>
+
             </div>
         </div>
 
