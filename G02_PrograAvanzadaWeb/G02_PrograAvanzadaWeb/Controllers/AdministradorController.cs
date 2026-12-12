@@ -193,6 +193,102 @@ namespace G02_PrograAvanzadaWeb.Controllers
             }
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Errores(
+    string? busqueda,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta)
+        {
+            var acceso = ValidarAcceso();
+
+            if (acceso != null)
+            {
+                return acceso;
+            }
+
+            ViewBag.Busqueda = busqueda;
+            ViewBag.FechaDesde = fechaDesde?.ToString("yyyy-MM-dd");
+            ViewBag.FechaHasta = fechaHasta?.ToString("yyyy-MM-dd");
+            ViewBag.TotalErrores = 0;
+
+            try
+            {
+                using var solicitud = CrearSolicitud(
+                    HttpMethod.Get,
+                    "api/ManejoErrores/Consultar");
+
+                using var respuesta = await _httpClientFactory
+                    .CreateClient("MealPrepAPI")
+                    .SendAsync(solicitud);
+
+                if (EsSesionVencida(respuesta))
+                {
+                    return CerrarPorVencimiento();
+                }
+
+                if (!respuesta.IsSuccessStatusCode)
+                {
+                    TempData["Error"] = "No se pudieron consultar los errores.";
+
+                    return View(new List<ErrorConsulta>());
+                }
+
+                var errores = await respuesta.Content
+                    .ReadFromJsonAsync<List<ErrorConsulta>>()
+                    ?? new List<ErrorConsulta>();
+
+                ViewBag.TotalErrores = errores.Count;
+
+                if (fechaDesde.HasValue && fechaHasta.HasValue
+                    && fechaDesde.Value.Date > fechaHasta.Value.Date)
+                {
+                    TempData["Error"] =
+                        "La fecha inicial no puede ser mayor que la fecha final.";
+
+                    return View(errores);
+                }
+
+                if (!string.IsNullOrWhiteSpace(busqueda))
+                {
+                    busqueda = busqueda.Trim();
+
+                    errores = errores.Where(e =>
+                        e.Mensaje.Contains(
+                            busqueda,
+                            StringComparison.OrdinalIgnoreCase)
+                        || e.Origen.Contains(
+                            busqueda,
+                            StringComparison.OrdinalIgnoreCase)
+                        || (e.NombreUsuario ?? "Sin usuario asociado").Contains(
+                            busqueda,
+                            StringComparison.OrdinalIgnoreCase)
+                    ).ToList();
+                }
+
+                if (fechaDesde.HasValue)
+                {
+                    errores = errores.Where(e =>
+                        e.FechaError.Date >= fechaDesde.Value.Date
+                    ).ToList();
+                }
+
+                if (fechaHasta.HasValue)
+                {
+                    errores = errores.Where(e =>
+                        e.FechaError.Date <= fechaHasta.Value.Date
+                    ).ToList();
+                }
+
+                return View(errores);
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] = "Ocurrió un error al conectar con la API.";
+
+                return View(new List<ErrorConsulta>());
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CambiarEstado(int idUsuario, bool activo)
