@@ -443,6 +443,92 @@ namespace G02_PrograAvanzadaWeb.Controllers
             return View(modelo);
         }
 
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Foto()
+        {
+            string? token = HttpContext.Session.GetString("TokenJWT");
+
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                try
+                {
+                    using var solicitud = new HttpRequestMessage(
+                        HttpMethod.Get, "api/Usuarios/Foto");
+                    solicitud.Headers.Authorization =
+                        new AuthenticationHeaderValue("Bearer", token);
+
+                    using var respuesta = await _httpClient.SendAsync(solicitud);
+
+                    if (respuesta.IsSuccessStatusCode)
+                    {
+                        var foto = await respuesta.Content
+                            .ReadFromJsonAsync<FotoPerfil>();
+
+                        if (foto != null)
+                            return File(foto.Contenido, foto.TipoContenido);
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                    // Se muestra la imagen predeterminada.
+                }
+            }
+
+            return LocalRedirect("~/img/avatars/1.png");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CambiarFoto(IFormFile? foto)
+        {
+            string? token = HttpContext.Session.GetString("TokenJWT");
+
+            if (string.IsNullOrWhiteSpace(token))
+                return RedirectToAction(nameof(Login));
+
+            if (foto == null || foto.Length == 0 || foto.Length > 2 * 1024 * 1024)
+            {
+                TempData["Error"] = "Selecciona una imagen JPG o PNG de máximo 2 MB.";
+                return RedirectToAction(nameof(Perfil));
+            }
+
+            using var memoria = new MemoryStream();
+            await foto.CopyToAsync(memoria);
+
+            try
+            {
+                using var solicitud = new HttpRequestMessage(
+                    HttpMethod.Put, "api/Usuarios/Foto");
+                solicitud.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+                solicitud.Content = JsonContent.Create(new FotoPerfil
+                {
+                    Contenido = memoria.ToArray(),
+                    TipoContenido = foto.ContentType
+                });
+
+                using var respuesta = await _httpClient.SendAsync(solicitud);
+
+                if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    HttpContext.Session.Clear();
+                    TempData["Error"] = "Tu sesión ha vencido. Inicia sesión nuevamente.";
+                    return RedirectToAction(nameof(Login));
+                }
+
+                if (respuesta.IsSuccessStatusCode)
+                    TempData["Exito"] = "Tu foto se actualizó correctamente.";
+                else
+                    TempData["Error"] = "No se pudo guardar la foto. Usa JPG o PNG.";
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] = "No fue posible conectar con el servidor.";
+            }
+
+            return RedirectToAction(nameof(Perfil));
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]

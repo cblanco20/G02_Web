@@ -19,4 +19,9 @@ namespace G02_PrograAvanzadaWeb.Models
 
         public string NombreRol { get; set; } = string.Empty;
     }
+    public class FotoPerfil
+    {
+        public byte[] Contenido { get; set; } = Array.Empty<byte>();
+        public string TipoContenido { get; set; } = string.Empty;
+    }
 }

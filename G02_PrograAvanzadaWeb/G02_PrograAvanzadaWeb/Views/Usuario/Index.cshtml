@@ -14,6 +14,12 @@
     var errorPlanificacion = ViewBag.ErrorPlanificacion as string;
 
     var cultura = new System.Globalization.CultureInfo("es-CR");
+
+    var listaReciente =
+    ViewBag.ListaReciente as G02_PrograAvanzadaWeb.Models.ListaCompraResumen;
+
+    var detalleLista =
+        ViewBag.DetalleLista as G02_PrograAvanzadaWeb.Models.ListaCompraDetalle;
 }
 
 <div class="mealprep-dashboard">
@@ -68,9 +74,7 @@
             </p>
         </div>
 
-        <span class="mp-etiqueta-demo">
-            Datos de demostración
-        </span>
+       
     </div>
 
     <div class="row g-3 mb-4">
@@ -82,7 +86,7 @@
                         <i class="bx bx-heart"></i>
                     </div>
 
-                    <h3 class="mp-resumen-numero">3</h3>
+                    <h3 class="mp-resumen-numero">@(ViewBag.TotalFavoritos ?? "—")</h3>
                     <h6 class="mp-resumen-titulo">Recetas favoritas</h6>
                     <p class="mp-resumen-descripcion">
                         Recetas que has guardado
@@ -121,8 +125,7 @@
                     <div class="mp-resumen-icono">
                         <i class="bx bx-package"></i>
                     </div>
-
-                    <h3 class="mp-resumen-numero">8</h3>
+                    <h3 class="mp-resumen-numero">@(ViewBag.TotalDespensa ?? "—")</h3>
                     <h6 class="mp-resumen-titulo">Mi despensa</h6>
                     <p class="mp-resumen-descripcion">
                         Ingredientes registrados
@@ -138,7 +141,7 @@
                         <i class="bx bx-cart"></i>
                     </div>
 
-                    <h3 class="mp-resumen-numero">1</h3>
+                    <h3 class="mp-resumen-numero">@(ViewBag.TotalListas ?? "—")</h3>
                     <h6 class="mp-resumen-titulo">Listas de compras</h6>
                     <p class="mp-resumen-descripcion">
                         Listas que has creado
@@ -274,70 +277,54 @@
                             Lista de compras
                         </h5>
                         <small class="text-muted">
-                            Ejemplo de una lista reciente
+                            @(listaReciente?.Nombre ?? "Tu lista más reciente")
                         </small>
                     </div>
                 </div>
 
                 <div class="card-body">
+                    @if (ViewBag.ErrorLista == true)
+                    {
+                        <div class="alert alert-danger">No se pudo consultar la lista de compras.</div>
+                    }
+                    else if (listaReciente == null || detalleLista == null)
+                    {
+                        <p class="text-muted text-center py-4">Aún no tienes listas de compras.</p>
+                    }
+                    else
+                    {
+                        var porcentaje = listaReciente.TotalIngredientes == 0
+                            ? 0
+                            : listaReciente.Comprados * 100 / listaReciente.TotalIngredientes;
 
-                    <div class="mp-compra-item">
-                        <span>
-                            <i class="bx bx-check-circle text-success me-2"></i>
-                            Huevos
-                        </span>
-                        <small>1 paquete</small>
-                    </div>
+                        @foreach (var item in detalleLista.Items.Take(5))
+                        {
+                            <div class="mp-compra-item">
+                                <span>
+                                    <i class="bx @(item.Comprado ? "bx-check-circle text-success" : "bx-circle text-muted") me-2"></i>
+                                    @item.NombreIngrediente
+                                </span>
+                                <small>@item.Cantidad.ToString("0.##") @item.Abreviatura</small>
+                            </div>
+                        }
 
-                    <div class="mp-compra-item">
-                        <span>
-                            <i class="bx bx-circle text-muted me-2"></i>
-                            Avena
-                        </span>
-                        <small>1 paquete</small>
-                    </div>
+                        <div class="mp-compras-progreso mt-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <small>Productos comprados</small>
+                                <small class="fw-semibold">@listaReciente.Comprados de @listaReciente.TotalIngredientes</small>
+                            </div>
 
-                    <div class="mp-compra-item">
-                        <span>
-                            <i class="bx bx-circle text-muted me-2"></i>
-                            Brócoli
-                        </span>
-                        <small>1 unidad</small>
-                    </div>
-
-                    <div class="mp-compra-item">
-                        <span>
-                            <i class="bx bx-check-circle text-success me-2"></i>
-                            Tomate
-                        </span>
-                        <small>3 unidades</small>
-                    </div>
-
-                    <div class="mp-compra-item">
-                        <span>
-                            <i class="bx bx-circle text-muted me-2"></i>
-                            Leche
-                        </span>
-                        <small>1 litro</small>
-                    </div>
-
-                    <div class="mp-compras-progreso mt-3">
-                        <div class="d-flex justify-content-between mb-2">
-                            <small>Productos comprados</small>
-                            <small class="fw-semibold">2 de 5</small>
-                        </div>
-
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-success"
-                                 role="progressbar"
-                                 style="width: 40%;"
-                                 aria-valuenow="40"
-                                 aria-valuemin="0"
-                                 aria-valuemax="100">
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success"
+                                     role="progressbar"
+                                     style="width: @porcentaje%;"
+                                     aria-valuenow="@porcentaje"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+                                </div>
                             </div>
                         </div>
-                    </div>
-
+                    }
                 </div>
             </div>
         </div>
@@ -358,9 +345,10 @@
                 <div class="mp-acceso-icono">
                     <i class="bx bx-book-open"></i>
                 </div>
-                <h6>Explorar recetas</h6>
-                <p>Encuentra nuevas ideas para cocinar.</p>
-                <span class="mp-acceso-pendiente">Próximamente</span>
+                <a asp-controller="Catalogo" asp-action="Index"
+                   class="mp-acceso-pendiente text-decoration-none">
+                    Ir a recetas <i class="bx bx-right-arrow-alt"></i>
+                </a>
             </div>
         </div>
 
@@ -369,9 +357,10 @@
                 <div class="mp-acceso-icono">
                     <i class="bx bx-heart"></i>
                 </div>
-                <h6>Mis favoritos</h6>
-                <p>Consulta tus recetas guardadas.</p>
-                <span class="mp-acceso-pendiente">Próximamente</span>
+                <a asp-controller="Catalogo" asp-action="Favoritos"
+                   class="mp-acceso-pendiente text-decoration-none">
+                    Ir a favoritos <i class="bx bx-right-arrow-alt"></i>
+                </a>
             </div>
         </div>
 
@@ -401,9 +390,10 @@
                 <div class="mp-acceso-icono">
                     <i class="bx bx-package"></i>
                 </div>
-                <h6>Mi despensa</h6>
-                <p>Revisa los ingredientes disponibles.</p>
-                <span class="mp-acceso-pendiente">Próximamente</span>
+                <a asp-controller="Despensa" asp-action="Index"
+                   class="mp-acceso-pendiente text-decoration-none">
+                    Ir a despensa <i class="bx bx-right-arrow-alt"></i>
+                </a>
             </div>
         </div>
 

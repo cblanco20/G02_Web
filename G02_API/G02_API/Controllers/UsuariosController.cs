@@ -528,6 +528,52 @@ namespace G02_API.Controllers
             });
         }
 
+        [Authorize]
+        [HttpGet("Foto")]
+        public IActionResult ConsultarFoto()
+        {
+            int? id = ObtenerIdUsuarioAutenticado();
+            if (id == null) return Unauthorized();
+
+            using var conexion = new SqlConnection(
+                _configuration.GetValue<string>("Variables:ConnectionString"));
+
+            var foto = conexion.QueryFirstOrDefault<FotoPerfil>(
+                "dbo.sp_ConsultarFotoPerfil",
+                new { IdUsuario = id.Value },
+                commandType: CommandType.StoredProcedure);
+
+            return foto == null ? NotFound() : Ok(foto);
+        }
+
+        [Authorize]
+        [HttpPut("Foto")]
+        public IActionResult GuardarFoto([FromBody] FotoPerfil modelo)
+        {
+            int? id = ObtenerIdUsuarioAutenticado();
+            if (id == null) return Unauthorized();
+
+            var bytes = modelo.Contenido;
+
+            // El tipo se determina por el contenido, no por el nombre del archivo.
+            string? tipo =
+                bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }) ? "image/jpeg" :
+                bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }) ? "image/png" :
+                null;
+
+            if (tipo == null || bytes.Length > 2 * 1024 * 1024)
+                return BadRequest();
+
+            using var conexion = new SqlConnection(
+                _configuration.GetValue<string>("Variables:ConnectionString"));
+
+            conexion.Execute(
+                "dbo.sp_GuardarFotoPerfil",
+                new { IdUsuario = id.Value, Contenido = bytes, TipoContenido = tipo },
+                commandType: CommandType.StoredProcedure);
+
+            return Ok();
+        }
         private int? ObtenerIdUsuarioAutenticado()
         {
             string? identificador = User.FindFirstValue(

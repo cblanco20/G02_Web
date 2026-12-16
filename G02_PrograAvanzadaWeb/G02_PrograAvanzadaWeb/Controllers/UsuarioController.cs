@@ -89,7 +89,62 @@ namespace G02_PrograAvanzadaWeb.Controllers
                     "Ocurrió un error al conectar con la API.";
             }
 
+            var favoritos = await ConsultarListaAsync<RecetaResumen>(
+    "api/Recetas/Favoritos");
+
+            var despensa = await ConsultarListaAsync<DespensaItem>(
+                "api/Despensa/Consultar");
+
+            var listas = await ConsultarListaAsync<ListaCompraResumen>(
+                "api/ListasCompra/Consultar");
+
+            ViewBag.TotalFavoritos = favoritos?.Count;
+            ViewBag.TotalDespensa = despensa?.Count;
+            ViewBag.TotalListas = listas?.Count;
+            ViewBag.ErrorLista = listas == null;
+
+            var reciente = listas?
+                .OrderByDescending(l => l.FechaCreacion)
+                .FirstOrDefault();
+
+            if (reciente != null)
+            {
+                ViewBag.ListaReciente = reciente;
+
+                try
+                {
+                    using var respuesta = await EnviarAsync(
+                        HttpMethod.Get,
+                        $"api/ListasCompra/Detalle/{reciente.IdLista}");
+
+                    if (respuesta.IsSuccessStatusCode)
+                    {
+                        ViewBag.DetalleLista = await respuesta.Content
+                            .ReadFromJsonAsync<ListaCompraDetalle>();
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                    ViewBag.ErrorLista = true;
+                }
+            }
+
             return View();
+        }
+        private async Task<List<T>?> ConsultarListaAsync<T>(string ruta)
+        {
+            try
+            {
+                using var respuesta = await EnviarAsync(HttpMethod.Get, ruta);
+
+                return respuesta.IsSuccessStatusCode
+                    ? await respuesta.Content.ReadFromJsonAsync<List<T>>()
+                    : null;
+            }
+            catch (HttpRequestException)
+            {
+                return null;
+            }
         }
     }
 }
