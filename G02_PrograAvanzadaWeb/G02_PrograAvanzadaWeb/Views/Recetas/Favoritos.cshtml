@@ -1,0 +1,169 @@
+﻿@model List<RecetaResumen>
+
+@{
+    ViewData["Title"] = "Mis favoritos";
+    Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+}
+
+<div class="mealprep-dashboard">
+
+    <div class="mb-4">
+        <h4 class="mp-titulo-seccion mb-1">
+            <i class="bx bx-heart me-2"></i>
+            Mis favoritos
+        </h4>
+
+        <p class="text-muted mb-0">
+            Tus recetas favoritas en un solo lugar.
+        </p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <i class="bx bx-error-circle me-2"></i>
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="alert">
+            <i class="bx bx-check-circle me-2"></i>
+            @TempData["Exito"]
+        </div>
+    }
+
+    <div class="card">
+
+        <div class="card-header">
+            <h5 class="mb-1">
+                <i class="bx bx-list-ul me-2"></i>
+                Recetas favoritas
+            </h5>
+
+            <small class="text-muted">
+                @Model.Count recetas favoritas.
+            </small>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="card-body text-center py-5">
+
+                <i class="bx bx-heart fs-1 text-muted"></i>
+
+                <h5 class="mt-3">
+                    Aún no tienes favoritos
+                </h5>
+
+                <p class="text-muted">
+                    Marca el corazón en las recetas que más te gusten.
+                </p>
+
+                <a asp-controller="Catalogo"
+                   asp-action="Index"
+                   class="btn btn-outline-primary">
+
+                    <i class="bx bx-book-open me-1"></i>
+                    Ir al catálogo
+
+                </a>
+
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Receta</th>
+                            <th>Categoría</th>
+                            <th>Preparación</th>
+                            <th>Porciones</th>
+                            <th>Ingredientes</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var receta in Model)
+                        {
+                            <tr>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        @receta.NombreReceta
+                                    </div>
+
+                                    <small class="text-muted">
+                                        @receta.Descripcion
+                                    </small>
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-label-primary">
+                                        @receta.NombreCategoria
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <i class="bx bx-time-five me-1"></i>
+                                    @receta.TiempoPreparacion min
+                                </td>
+
+                                <td>@receta.Porciones</td>
+
+                                <td>@receta.TotalIngredientes</td>
+
+                                <td>
+
+                                    <div class="d-flex gap-2">
+
+                                        <a href="@Url.Action("Detalle", receta.EsPropia ? "Recetas" : "Catalogo", new { id = receta.IdReceta })"
+                                           class="btn btn-sm btn-outline-primary">
+
+                                            <i class="bx bx-show me-1"></i>
+                                            Ver receta
+
+                                        </a>
+
+                                        <form asp-controller="Catalogo"
+                                              asp-action="AlternarFavorito"
+                                              method="post"
+                                              class="d-inline">
+
+                                            <input type="hidden" name="idReceta" value="@receta.IdReceta" />
+                                            <input type="hidden" name="volverA" value="@(Context.Request.Path + Context.Request.QueryString)" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-danger"
+                                                    title="Quitar de favoritos">
+
+                                                <i class="bx bxs-heart"></i>
+
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+</div>

@@ -29,6 +29,8 @@ namespace G02_API.Models
 
         public int TotalIngredientes { get; set; }
         public bool Activo { get; set; } = true;
+        public bool EsFavorito { get; set; }
+        public bool EsPropia { get; set; }
     }
 
     public class RecetaIngredienteDetalle
@@ -65,6 +67,8 @@ namespace G02_API.Models
         public DateTime FechaCreacion { get; set; }
 
         public List<RecetaIngredienteDetalle> Ingredientes { get; set; } = new();
+        public bool EsFavorito { get; set; }
+
     }
 
     public class RecetaIngredienteRequest

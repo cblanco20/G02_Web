@@ -60,6 +60,8 @@ namespace G02_PrograAvanzadaWeb.Models
 
         public int TotalIngredientes { get; set; }
         public bool Activo { get; set; } = true;
+        public bool EsFavorito { get; set; }
+        public bool EsPropia { get; set; }
     }
 
     public class RecetaIngredienteItem
@@ -96,6 +98,8 @@ namespace G02_PrograAvanzadaWeb.Models
         public DateTime FechaCreacion { get; set; }
 
         public List<RecetaIngredienteItem> Ingredientes { get; set; } = new();
+
+        public bool EsFavorito { get; set; }
     }
 
     public class RecetasIndexViewModel

@@ -41,6 +41,13 @@
             @TempData["Error"]
         </div>
     }
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="alert">
+            <i class="bx bx-check-circle me-2"></i>
+            @TempData["Exito"]
+        </div>
+    }
 
     <div class="card mb-4">
 
@@ -219,15 +226,37 @@
 
                                 <td>
 
-                                    <a asp-controller="Catalogo"
-                                       asp-action="Detalle"
-                                       asp-route-id="@receta.IdReceta"
-                                       class="btn btn-sm btn-outline-primary">
+                                    <div class="d-flex gap-2">
 
-                                        <i class="bx bx-show me-1"></i>
-                                        Ver receta
+                                        <a asp-controller="Catalogo"
+                                           asp-action="Detalle"
+                                           asp-route-id="@receta.IdReceta"
+                                           class="btn btn-sm btn-outline-primary">
 
-                                    </a>
+                                            <i class="bx bx-show me-1"></i>
+                                            Ver receta
+
+                                        </a>
+
+                                        <form asp-controller="Catalogo"
+                                              asp-action="AlternarFavorito"
+                                              method="post"
+                                              class="d-inline">
+
+                                            <input type="hidden" name="idReceta" value="@receta.IdReceta" />
+                                            <input type="hidden" name="volverA" value="@(Context.Request.Path + Context.Request.QueryString)" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm @(receta.EsFavorito ? "btn-danger" : "btn-outline-danger")"
+                                                    title="@(receta.EsFavorito ? "Quitar de favoritos" : "Agregar a favoritos")">
+
+                                                <i class="bx @(receta.EsFavorito ? "bxs-heart" : "bx-heart")"></i>
+
+                                            </button>
+
+                                        </form>
+
+                                    </div>
 
                                 </td>
 

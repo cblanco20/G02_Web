@@ -27,13 +27,23 @@
             </p>
         </div>
 
-        <a asp-controller="Planificaciones"
-           asp-action="Crear"
-           class="btn btn-success">
-            + Planificar comida
-        </a>
+        <div class="d-flex flex-wrap gap-2">
 
-    </div>
+            <a asp-controller="ListasCompra"
+               asp-action="Generar"
+               asp-route-fechaInicio="@Model.FechaInicio.ToString("yyyy-MM-dd")"
+               asp-route-fechaFin="@Model.FechaFin.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-primary">
+                Generar lista de compras
+            </a>
+
+            <a asp-controller="Planificaciones"
+               asp-action="Crear"
+               class="btn btn-success">
+                + Planificar comida
+            </a>
+
+        </div>
 
     @if (TempData["Exito"] != null)
     {

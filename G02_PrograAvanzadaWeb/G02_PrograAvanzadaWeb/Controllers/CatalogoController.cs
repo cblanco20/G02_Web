@@ -147,5 +147,102 @@ namespace G02_PrograAvanzadaWeb.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AlternarFavorito(
+    int idReceta,
+    string? volverA)
+        {
+            var acceso = ValidarAcceso(1);
+
+            if (acceso != null)
+            {
+                return acceso;
+            }
+
+            try
+            {
+                using var respuesta = await EnviarAsync(
+                    HttpMethod.Post,
+                    "api/Recetas/Favoritos/Alternar/" + idReceta);
+
+                if (EsSesionVencida(respuesta))
+                {
+                    return CerrarPorVencimiento();
+                }
+
+                if (respuesta.IsSuccessStatusCode)
+                {
+                    TempData["Exito"] =
+                        await LeerMensajeAsync(respuesta)
+                        ?? "Favoritos actualizados.";
+                }
+                else
+                {
+                    TempData["Error"] =
+                        await LeerMensajeAsync(respuesta)
+                        ?? "No se pudo actualizar favoritos.";
+                }
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] =
+                    "Ocurrió un error al conectar con la API.";
+            }
+
+            if (!string.IsNullOrWhiteSpace(volverA)
+                && Url.IsLocalUrl(volverA))
+            {
+                return LocalRedirect(volverA);
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+        [HttpGet]
+        public async Task<IActionResult> Favoritos()
+        {
+            var acceso = ValidarAcceso(1);
+
+            if (acceso != null)
+            {
+                return acceso;
+            }
+
+            var recetas = new List<RecetaResumen>();
+
+            try
+            {
+                using var respuesta = await EnviarAsync(
+                    HttpMethod.Get,
+                    "api/Recetas/Favoritos");
+
+                if (EsSesionVencida(respuesta))
+                {
+                    return CerrarPorVencimiento();
+                }
+
+                if (respuesta.IsSuccessStatusCode)
+                {
+                    recetas = await respuesta.Content
+                        .ReadFromJsonAsync<List<RecetaResumen>>()
+                        ?? new List<RecetaResumen>();
+                }
+                else
+                {
+                    TempData["Error"] =
+                        "No se pudieron consultar los favoritos.";
+                }
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] =
+                    "Ocurrió un error al conectar con la API.";
+            }
+
+            return View(
+                "~/Views/Recetas/Favoritos.cshtml",
+                recetas);
+        }
     }
 }

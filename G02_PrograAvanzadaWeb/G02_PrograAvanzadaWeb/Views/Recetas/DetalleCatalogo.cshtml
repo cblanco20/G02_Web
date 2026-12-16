@@ -8,6 +8,22 @@
 
 <div class="mealprep-dashboard">
 
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <i class="bx bx-error-circle me-2"></i>
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="alert">
+            <i class="bx bx-check-circle me-2"></i>
+            @TempData["Exito"]
+        </div>
+    }
+
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
         <div>
@@ -29,16 +45,35 @@
 
         </div>
 
-        <a asp-controller="Catalogo"
-           asp-action="Index"
-           class="btn btn-outline-secondary">
+        <div class="d-flex gap-2">
 
-            <i class="bx bx-arrow-back me-1"></i>
-            Volver al catálogo
+            <form asp-controller="Catalogo"
+                  asp-action="AlternarFavorito"
+                  method="post">
 
-        </a>
+                <input type="hidden" name="idReceta" value="@Model.IdReceta" />
+                <input type="hidden" name="volverA" value="@(Context.Request.Path + Context.Request.QueryString)" />
 
-    </div>
+                <button type="submit"
+                        class="btn @(Model.EsFavorito ? "btn-danger" : "btn-outline-danger")">
+
+                    <i class="bx @(Model.EsFavorito ? "bxs-heart" : "bx-heart") me-1"></i>
+                    @(Model.EsFavorito ? "Quitar de favoritos" : "Agregar a favoritos")
+
+                </button>
+
+            </form>
+
+            <a asp-controller="Catalogo"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+
+                <i class="bx bx-arrow-back me-1"></i>
+                Volver al catálogo
+
+            </a>
+
+        </div>
 
     <div class="row g-4">
 

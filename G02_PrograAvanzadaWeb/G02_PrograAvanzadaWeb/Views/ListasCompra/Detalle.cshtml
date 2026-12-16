@@ -1,0 +1,146 @@
+﻿@using System.Globalization
+@model ListaCompraDetalle
+
+@{
+    ViewData["Title"] = Model.Nombre;
+    Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    var total = Model.Items.Count;
+    var comprados = Model.Items.Count(i => i.Comprado);
+    var porcentaje = total == 0 ? 0 : (int)Math.Round(comprados * 100.0 / total);
+}
+
+<div class="mealprep-dashboard">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h4 class="mp-titulo-seccion mb-1">
+                <i class="bx bx-cart me-2"></i>
+                @Model.Nombre
+            </h4>
+
+            <p class="text-muted mb-0">
+                Periodo del
+                @Model.FechaInicio.ToString("dd/MM/yyyy")
+                al
+                @Model.FechaFin.ToString("dd/MM/yyyy")
+            </p>
+        </div>
+
+        <a asp-controller="ListasCompra"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            <i class="bx bx-arrow-back me-1"></i>
+            Mis listas
+
+        </a>
+
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <i class="bx bx-error-circle me-2"></i>
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="alert">
+            <i class="bx bx-check-circle me-2"></i>
+            @TempData["Exito"]
+        </div>
+    }
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <div class="d-flex justify-content-between small mb-1">
+                <span>@comprados de @total ingredientes comprados</span>
+                <span class="fw-semibold">@porcentaje%</span>
+            </div>
+
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar @(total > 0 && comprados == total ? "bg-success" : "bg-primary")"
+                     role="progressbar"
+                     style="width: @(porcentaje)%;"></div>
+            </div>
+
+        </div>
+
+        @if (total == 0)
+        {
+            <div class="card-body text-center py-5">
+                <p class="text-muted mb-0">
+                    Esta lista no tiene ingredientes.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;">Comprado</th>
+                            <th>Ingrediente</th>
+                            <th>Cantidad</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr class="@(item.Comprado ? "text-muted" : "")">
+
+                                <td>
+
+                                    <form asp-controller="ListasCompra"
+                                          asp-action="MarcarComprado"
+                                          method="post">
+
+                                        <input type="hidden" name="idLista" value="@Model.IdLista" />
+                                        <input type="hidden" name="idDetalle" value="@item.IdDetalle" />
+                                        <input type="hidden" name="comprado" value="@((!item.Comprado).ToString().ToLowerInvariant())" />
+
+                                        <button type="submit"
+                                                class="btn btn-sm @(item.Comprado ? "btn-success" : "btn-outline-secondary")"
+                                                title="@(item.Comprado ? "Marcar como pendiente" : "Marcar como comprado")">
+
+                                            <i class="bx @(item.Comprado ? "bx-check-square" : "bx-square")"></i>
+
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                                <td class="fw-semibold @(item.Comprado ? "text-decoration-line-through" : "")">
+                                    @item.NombreIngrediente
+                                </td>
+
+                                <td class="@(item.Comprado ? "text-decoration-line-through" : "")">
+                                    @item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture)
+                                    @item.Abreviatura
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+</div>

@@ -1,0 +1,152 @@
+﻿@model GenerarListaCompraRequest
+
+@{
+    ViewData["Title"] = "Generar lista de compras";
+    Layout = "~/Views/Shared/_LayoutUsuario.cshtml";
+
+    var hoy = DateTime.Today;
+    var lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7));
+    var proximoLunes = lunes.AddDays(7);
+}
+
+<div class="mealprep-dashboard">
+
+    <div class="mb-4">
+        <h4 class="mp-titulo-seccion mb-1">
+            <i class="bx bx-cart me-2"></i>
+            Generar lista de compras
+        </h4>
+
+        <p class="text-muted mb-0">
+            Calculamos lo que te falta para tus comidas planificadas,
+            restando lo que ya tienes en tu despensa.
+        </p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <i class="bx bx-error-circle me-2"></i>
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (TempData["Exito"] != null)
+    {
+        <div class="alert alert-success" role="alert">
+            <i class="bx bx-check-circle me-2"></i>
+            @TempData["Exito"]
+        </div>
+    }
+
+    <div class="card">
+
+        <div class="card-header d-flex flex-wrap gap-2">
+
+            <a asp-controller="ListasCompra"
+               asp-action="Generar"
+               asp-route-fechaInicio="@lunes.ToString("yyyy-MM-dd")"
+               asp-route-fechaFin="@lunes.AddDays(6).ToString("yyyy-MM-dd")"
+               class="btn btn-sm btn-outline-secondary">
+                Esta semana
+            </a>
+
+            <a asp-controller="ListasCompra"
+               asp-action="Generar"
+               asp-route-fechaInicio="@proximoLunes.ToString("yyyy-MM-dd")"
+               asp-route-fechaFin="@proximoLunes.AddDays(6).ToString("yyyy-MM-dd")"
+               class="btn btn-sm btn-outline-secondary">
+                Próxima semana
+            </a>
+
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="ListasCompra"
+                  asp-action="Generar"
+                  method="post"
+                  class="row g-3">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger"></div>
+
+                <div class="col-md-4">
+
+                    <label asp-for="FechaInicio"
+                           class="form-label fw-semibold">
+                        Desde
+                    </label>
+
+                    <input asp-for="FechaInicio"
+                           type="date"
+                           class="form-control"
+                           required />
+
+                    <span asp-validation-for="FechaInicio"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label asp-for="FechaFin"
+                           class="form-label fw-semibold">
+                        Hasta
+                    </label>
+
+                    <input asp-for="FechaFin"
+                           type="date"
+                           class="form-control"
+                           required />
+
+                    <span asp-validation-for="FechaFin"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label asp-for="Nombre"
+                           class="form-label fw-semibold">
+                        Nombre (opcional)
+                    </label>
+
+                    <input asp-for="Nombre"
+                           class="form-control"
+                           maxlength="150"
+                           placeholder="Ej. Compras de la semana" />
+
+                    <span asp-validation-for="Nombre"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="col-12">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        <i class="bx bx-cart-add me-1"></i>
+                        Generar lista
+
+                    </button>
+
+                    <a asp-controller="Planificaciones"
+                       asp-action="Semanal"
+                       class="btn btn-outline-secondary ms-2">
+
+                        <i class="bx bx-calendar me-1"></i>
+                        Ver planificación
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>

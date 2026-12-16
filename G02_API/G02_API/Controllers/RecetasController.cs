@@ -271,6 +271,13 @@ namespace G02_API.Controllers
     [FromQuery] int? idCategoria,
     [FromQuery] string? busqueda)
         {
+            int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+            if (idUsuario == null)
+            {
+                return Unauthorized();
+            }
+
             using var conexion = CrearConexion();
 
             var parametros = new DynamicParameters();
@@ -282,6 +289,8 @@ namespace G02_API.Controllers
                 string.IsNullOrWhiteSpace(busqueda)
                     ? null
                     : busqueda.Trim());
+
+            parametros.Add("IdUsuario", idUsuario.Value);
 
             var recetas = await conexion.QueryAsync<RecetaResumen>(
                 "sp_ConsultarCatalogoRecetas",
@@ -296,11 +305,18 @@ namespace G02_API.Controllers
         [HttpGet("Catalogo/{idReceta:int}")]
         public async Task<IActionResult> DetalleCatalogo(int idReceta)
         {
+            int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+            if (idUsuario == null)
+            {
+                return Unauthorized();
+            }
+
             using var conexion = CrearConexion();
 
             using var resultado = await conexion.QueryMultipleAsync(
                 "sp_ConsultarDetalleCatalogo",
-                new { IdReceta = idReceta },
+                new { IdReceta = idReceta, IdUsuario = idUsuario.Value },
                 commandType: CommandType.StoredProcedure);
 
             var receta = await resultado
@@ -319,6 +335,60 @@ namespace G02_API.Controllers
                 .ToList();
 
             return Ok(receta);
+        }
+        [Authorize(Roles = "1")]
+        [HttpPost("Favoritos/Alternar/{idReceta:int}")]
+        public async Task<IActionResult> AlternarFavorito(int idReceta)
+        {
+            int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+            if (idUsuario == null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                using var conexion = CrearConexion();
+
+                bool esFavorito = await conexion.QuerySingleAsync<bool>(
+                    "dbo.sp_AlternarFavorito",
+                    new { IdUsuario = idUsuario.Value, IdReceta = idReceta },
+                    commandType: CommandType.StoredProcedure);
+
+                return Ok(new
+                {
+                    esFavorito,
+                    mensaje = esFavorito
+                        ? "Receta agregada a favoritos."
+                        : "Receta quitada de favoritos."
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 50040 || ex.Number == 50041)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        [Authorize(Roles = "1")]
+        [HttpGet("Favoritos")]
+        public async Task<IActionResult> Favoritos()
+        {
+            int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+            if (idUsuario == null)
+            {
+                return Unauthorized();
+            }
+
+            using var conexion = CrearConexion();
+
+            var recetas = await conexion.QueryAsync<RecetaResumen>(
+                "dbo.sp_ConsultarFavoritos",
+                new { IdUsuario = idUsuario.Value },
+                commandType: CommandType.StoredProcedure);
+
+            return Ok(recetas);
         }
 
         private static DynamicParameters CrearParametros(
