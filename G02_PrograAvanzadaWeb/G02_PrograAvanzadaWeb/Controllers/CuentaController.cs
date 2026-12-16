@@ -8,6 +8,8 @@ namespace G02_PrograAvanzadaWeb.Controllers
     public class CuentaController : Controller
     {
         private readonly HttpClient _httpClient;
+        private static readonly HashSet<string> ExtensionesImagenPermitidas =
+            new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png" };
 
         public CuentaController(IHttpClientFactory httpClientFactory)
         {
@@ -487,9 +489,16 @@ namespace G02_PrograAvanzadaWeb.Controllers
             if (string.IsNullOrWhiteSpace(token))
                 return RedirectToAction(nameof(Login));
 
-            if (foto == null || foto.Length == 0 || foto.Length > 2 * 1024 * 1024)
+            string extension = foto == null
+                ? string.Empty
+                : Path.GetExtension(foto.FileName);
+
+            if (foto == null
+                || foto.Length == 0
+                || foto.Length > 5 * 1024 * 1024
+                || !ExtensionesImagenPermitidas.Contains(extension))
             {
-                TempData["Error"] = "Selecciona una imagen JPG o PNG de máximo 2 MB.";
+                TempData["Error"] = "Selecciona una imagen JPG o PNG de máximo 5 MB.";
                 return RedirectToAction(nameof(Perfil));
             }
 
@@ -505,7 +514,10 @@ namespace G02_PrograAvanzadaWeb.Controllers
                 solicitud.Content = JsonContent.Create(new FotoPerfil
                 {
                     Contenido = memoria.ToArray(),
-                    TipoContenido = foto.ContentType
+                    TipoContenido = foto.ContentType.Equals(
+                        "image/jpg", StringComparison.OrdinalIgnoreCase)
+                        ? "image/jpeg"
+                        : foto.ContentType
                 });
 
                 using var respuesta = await _httpClient.SendAsync(solicitud);
@@ -520,7 +532,12 @@ namespace G02_PrograAvanzadaWeb.Controllers
                 if (respuesta.IsSuccessStatusCode)
                     TempData["Exito"] = "Tu foto se actualizó correctamente.";
                 else
-                    TempData["Error"] = "No se pudo guardar la foto. Usa JPG o PNG.";
+                {
+                    string? mensaje = await respuesta.Content.ReadAsStringAsync();
+                    TempData["Error"] = string.IsNullOrWhiteSpace(mensaje)
+                        ? "No se pudo guardar la foto. Usa JPG o PNG."
+                        : mensaje;
+                }
             }
             catch (HttpRequestException)
             {

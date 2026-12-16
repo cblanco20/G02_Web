@@ -62,12 +62,13 @@
 
                     <form asp-controller="Cuenta" asp-action="CambiarFoto"
                           method="post" enctype="multipart/form-data" class="mb-4">
+                        @Html.AntiForgeryToken()
                         <label class="form-label fw-semibold" for="foto">Foto de perfil</label>
                         <div class="d-flex align-items-center gap-3">
                             <img src="@Url.Action("Foto", "Cuenta")" alt="Foto de perfil"
                                  class="mp-navbar-avatar" />
                             <input type="file" id="foto" name="foto" class="form-control"
-                                   accept="image/jpeg,image/png" required />
+                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png" required />
                             <button type="submit" class="btn btn-success text-nowrap">Cambiar foto</button>
                         </div>
                     </form>

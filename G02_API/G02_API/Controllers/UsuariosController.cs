@@ -561,8 +561,13 @@ namespace G02_API.Controllers
                 bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }) ? "image/png" :
                 null;
 
-            if (tipo == null || bytes.Length > 2 * 1024 * 1024)
-                return BadRequest();
+            if (tipo == null || bytes.Length > 5 * 1024 * 1024)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "La imagen debe ser JPG o PNG y no superar los 5 MB."
+                });
+            }
 
             using var conexion = new SqlConnection(
                 _configuration.GetValue<string>("Variables:ConnectionString"));

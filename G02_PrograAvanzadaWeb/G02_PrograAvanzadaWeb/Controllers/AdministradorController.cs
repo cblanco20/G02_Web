@@ -29,7 +29,6 @@ namespace G02_PrograAvanzadaWeb.Controllers
             ViewBag.TotalRecetas = "—";
             ViewBag.RecetasActivas = "—";
             ViewBag.RecetasInactivas = "—";
-            ViewBag.TotalCategorias = "—";
             ViewBag.TotalIngredientes = "—";
 
             var recetas = new List<RecetaResumen>();
@@ -89,31 +88,6 @@ namespace G02_PrograAvanzadaWeb.Controllers
                 else
                 {
                     TempData["Error"] = "No se pudieron consultar las recetas.";
-                }
-
-                // CONSULTAR CATEGORÍAS
-                using var solicitudCategorias = CrearSolicitud(
-                    HttpMethod.Get,
-                    "api/Recetas/Categorias");
-
-                using var respuestaCategorias = await cliente
-                    .SendAsync(solicitudCategorias);
-
-                if (EsSesionVencida(respuestaCategorias))
-                {
-                    return CerrarPorVencimiento();
-                }
-
-                if (respuestaCategorias.IsSuccessStatusCode)
-                {
-                    var categorias = await respuestaCategorias.Content
-                        .ReadFromJsonAsync<List<CategoriaItem>>();
-
-                    ViewBag.TotalCategorias = categorias?.Count ?? 0;
-                }
-                else
-                {
-                    TempData["Error"] = "No se pudieron consultar las categorías.";
                 }
 
                 // CONSULTAR INGREDIENTES
